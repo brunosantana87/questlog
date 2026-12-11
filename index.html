@@ -664,7 +664,16 @@ var ew=w/z,mw=(sm||wide)?480:(ew>600?Math.min(ew-24,620):480);
 var cols=wide?Math.max(1,Math.min(3,Math.floor((ew-130)/380))):1;
 d.style.zoom=z>1.02?z:'';d.style.setProperty('--mw',mw+'px');d.style.setProperty('--cols',cols);d.classList.toggle('wide',wide)}catch(e){}}
 f();addEventListener('resize',f);addEventListener('orientationchange',function(){setTimeout(f,200)})})()</script>
-</head>
+<style id=bigHero>
+.hfr.big{display:flex;justify-content:center;align-items:flex-end;width:100%;box-sizing:border-box;padding:22px 10px 26px;border-radius:24px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 38%,var(--p3),var(--p1) 75%)}
+.hfr.big::before{content:"";position:absolute;left:50%;bottom:16px;width:62%;height:22px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse,#0009,#0000 70%)}
+.hfr.big>*{position:relative}
+.hfr.big .spr,.hfr.big svg,.hfr.big img{filter:drop-shadow(0 8px 14px #0008)}
+.hdr .avatar{width:96px;height:106px}
+.ihspr{width:128px;height:136px}
+.fscene{height:214px}
+.stage.arena{min-height:230px}
+</style></head>
 <body>
 <div class="app" id="app"></div>
 <nav class="tabs" id="tabs" style="display:none"><div class="in">
@@ -1213,7 +1222,7 @@ function typeText(el,txt,cb){let i=0;el.textContent='';const t=setInterval(()=>{
 function battle(m,name,msg,done,sh){
  const cls=S.hero.cls,B=$('#battle'),tech=curT(cls),el=ELEM[curW(cls)]||null;
  B.innerHTML=`<div class="stage arena" id="arena"><div class="gnd" style="left:6%"></div><div class="gnd" style="right:6%"></div>
-  <div class="hb" id="hb">${heroA(100,undefined,{compL:1})}</div><div class="foe2" id="foe"><div class="bob">${monF(m,120,sh)}</div></div>
+  <div class="hb" id="hb">${heroA(136,undefined,{compL:1})}</div><div class="foe2" id="foe"><div class="bob">${monF(m,120,sh)}</div></div>
   ${sh?'<div class="sparks">✦<span>✦</span><span>✧</span></div>':''}</div>
   <div class="win"><div class="tb" id="btxt">${sh?'✦ ':''}${SPR[m]&&SPR[m].f?'Uma':'Um'} ${esc(name)} ${sh?'ESPECIAL':'selvagem'} aparece!</div><div class="mut" style="text-align:right;font-size:12px;margin-top:6px">toque para continuar ▼</div></div>`;
  B.classList.add('show');if(sh)setTimeout(()=>SFX.shiny(),100);let closed=false,timer;
@@ -1481,7 +1490,7 @@ function heroA(size,stage,o){const a=AURAS.find(x=>x.id===S.aura);let cls=S.hero
  if(st===3){const p=(o&&o.path)||S.asc||'light',V=curV(p,o);inner=`<span class="ascfx ${p} ${V?'v-'+V.id:''}" style="--pc:${V?V.fx:ASC_FX[cls][p]}">${inner}<i></i><i></i><i></i><i></i><i></i><i></i></span>`}
  else if(st===2){const ar=(o&&o.armor!==undefined)?o.armor:EQ().armor;if(ar&&!newArt(cls,2))inner=`<span class="armfx arm-${ar}">${inner}</span>`}const core=a?`<span class="aura ${a.id==='prism'?'prism':''}" style="--ac:${a.c}">${inner}</span>`:inner,ch=stage==null?compHtml(size,o.compL):'';return ch?`<span style="display:inline-flex;align-items:flex-end;position:relative">${o.compL?ch+core:core+ch}</span>`:core}
 function header(){const n=need(S.level),mx=S.level>=MAX_LV,pct=mx?100:Math.min(100,S.xp/n*100);
- return `<div class="topbar">${logo(30,true)}</div><div class="win hdr"><div class="row"><div class="avatar ${frCls()}">${heroA(60)}</div><div class="grow">
+ return `<div class="topbar">${logo(30,true)}</div><div class="win hdr"><div class="row"><div class="avatar ${frCls()}">${heroA(92)}</div><div class="grow">
   <div class="row"><div class="name grow">${esc(S.hero.name)}${S.rebirths?` <span class="rbst">${'★'.repeat(Math.min(S.rebirths,5))}</span>`:''}</div><div class="lv px">LV ${S.level}</div></div>
   <div class="sub">${heroTitle()} · ${clsName(S.hero.cls)}</div>
   <div class="bar"><i style="width:${pct}%"></i></div>
@@ -1593,7 +1602,7 @@ function potionBox(){const n=S.potions||0,e=S.elixirs||0,b=S.focusBank||0,cyc=S.
 const fNow=f=>f.pausedAt||Date.now();
 function viewFocus(){let h=header();const f=S.focus;
  if(f){const F0=FOCUS.find(x=>x.min===f.min)||{m:'skull',n:'Monstro'};const left=Math.max(0,f.endAt-fNow(f));const pct=left/(f.min*60000)*100,P=!!f.pausedAt;
-  h+=`<div class="win"><h2>⧗ Batalha de foco</h2>${(()=>{const sc=focusSc(f),mh=`<div class="foe ${P?'frozen':''}" style="${P?'':'animation:bob 1.2s ease-in-out infinite'}">${monF(F0.m,sc?104:120,f.shiny)}</div>`;return sc?`<div class="fscene" style="background-image:url(${scUrl(sc)})"><div class="gnd" style="left:4%"></div><div class="gnd" style="right:4%"></div><div>${heroA(84)}</div>${mh}</div>`:`<div class="focusfoe">${mh}</div>`})()}
+  h+=`<div class="win"><h2>⧗ Batalha de foco</h2>${(()=>{const sc=focusSc(f),mh=`<div class="foe ${P?'frozen':''}" style="${P?'':'animation:bob 1.2s ease-in-out infinite'}">${monF(F0.m,sc?104:120,f.shiny)}</div>`;return sc?`<div class="fscene" style="background-image:url(${scUrl(sc)})"><div class="gnd" style="left:4%"></div><div class="gnd" style="right:4%"></div><div>${heroA(112)}</div>${mh}</div>`:`<div class="focusfoe">${mh}</div>`})()}
    <div style="text-align:center">${f.shiny?'<span class="shn">✦ ESPECIAL ✦</span> ':''}${F0.n}</div><div class="bar hp"><i id="fhp" style="width:${pct}%"></i></div>
    ${P?'<div class="paused px">- PAUSADO -</div>':''}<div class="timer px ${P?'blinkt':''}" id="ftime">${z(Math.floor(left/60000))}:${z(Math.floor(left/1000)%60)}</div>
    <div class="tb mut" style="text-align:center;font-size:14px">Concentre-se em <span style="color:${CATS[f.cat].c}">${CATS[f.cat].n}</span>. ${P?'A batalha está congelada: o tempo pausado não conta como foco. Toque em Continuar quando voltar.':'Cada segundo de foco é um golpe no monstro. Pode bloquear a tela — o tempo continua contando.'}</div>
@@ -1716,7 +1725,7 @@ function viewInv(){const c=S.hero.cls,e=EQ(),O=S.owned||[];
  else body=`<div class="itemrow"><span style="font-size:26px">🛡</span><div class="grow">Escudo de Sequência<small class="mut" style="display:block">Protege o fogo 🔥 por 1 dia sem missões. Usado automaticamente.</small></div><b class="px">×${S.items.shield||0}</b></div>
   <div class="itemrow">${potion(30,!S.potions)}<div class="grow">Poção de Cura<small class="mut" style="display:block">+${POT_HEAL} HP (Modo desafio). Compre na Taverna.</small></div><b class="px">×${S.potions||0}</b>${S.hpMode&&S.potions&&S.hp<100?'<button class="btn sm" data-act="drink" data-id="p" style="margin-left:8px">Usar</button>':''}</div>
   <div class="itemrow">${elixir(30,!S.elixirs)}<div class="grow">Elixir de Cura<small class="mut" style="display:block">Recupera todo o HP (Modo desafio).</small></div><b class="px">×${S.elixirs||0}</b>${S.hpMode&&S.elixirs&&S.hp<100?'<button class="btn sm" data-act="drink" data-id="e" style="margin-left:8px">Usar</button>':''}</div>`;
- return `<div class="win invhero"><div class="row"><div class="ihspr ${frCls()}">${heroA(92)}</div><div class="grow">
+ return `<div class="win invhero"><div class="row"><div class="ihspr ${frCls()}">${heroA(122)}</div><div class="grow">
    <div class="name">${esc(S.hero.name)}${S.rebirths?` <span class="rbst">${'★'.repeat(Math.min(S.rebirths,5))}</span>`:''}</div>
    <div class="sub">${heroTitle()}</div><div class="sub">${clsName(S.hero.cls)} · <span class="lv px">LV ${S.level}</span></div>
    <div class="chips" style="margin-top:6px"><span class="chip">✨ ${cw.n}</span><span class="chip">⚡ ${ct.n}</span>${ca?`<span class="chip">✨ ${ca.n.replace('Aura ','')}</span>`:''}</div></div></div></div>
@@ -1739,7 +1748,7 @@ function inventory(){const c=S.hero.cls,e=EQ(),O=S.owned||[];
   ${O.length||au.length?'':'<div class="sub" style="margin-top:8px">Compre itens no ⚔ Arsenal da Taverna para vê-los aqui.</div>'}
  </details></div>`}
 function viewHero(){const C=CLASSES[S.hero.cls];const mx=Math.max(...Object.keys(CATS).map(attr),5);
- let h=`<div class="win" style="text-align:center"><div style="display:grid;place-items:center;margin:6px 0 4px"><div class="hfr ${frCls()}">${heroA(128)}</div></div>
+ let h=`<div class="win" style="text-align:center"><div style="display:grid;place-items:center;margin:6px 0 4px"><div class="hfr big ${frCls()}">${heroA(210)}</div></div>
   <div class="name">${esc(S.hero.name)}${S.rebirths?` <span class="rbst">${'★'.repeat(Math.min(S.rebirths,5))}</span>`:''}</div><div class="sub">${clsName(S.hero.cls)} · ${heroTitle()} · <span class="lv px">LV ${S.level}</span></div><div class="sub" style="margin-top:4px">${C.d}</div></div>
  <div class="win"><h2>✦ Linha de evolução</h2><div class="evo">${[0,1,2,3].map(i=>{const ds=S.asc&&canAsc()?3:stageOf(S.level),on=ds>=i;return `${i?'<b>▶</b>':''}<div class="${on?'':'off'} ${dispStage()===i?'cur':''}">${on?hero(S.hero.cls,48,null,i):heroSil(S.hero.cls,48,i)}<span>${on?evoN(S.hero.cls,i):'???'}</span><i class="px">LV ${EVO_LV[i]}</i></div>`}).join('')}</div>
   <div class="mut" style="font-size:12px;margin-top:8px">${stageOf(S.level)<2?`Próxima evolução no nível ${EVO_LV[stageOf(S.level)+1]} (faltam ${EVO_LV[stageOf(S.level)+1]-S.level} níveis).`:S.asc&&canAsc()?`Forma ascendida: caminho ${S.asc==='dark'?'das Trevas':'da Luz'}.${S.ascBoth?' Troque de caminho em Itens → Visual.':' No nível 50 os dois caminhos ficam liberados.'}`:canAsc()?'A Ascensão está disponível!':`Ascensão no nível ${ASC_LV} (faltam ${ASC_LV-S.level} níveis).`}</div>${canAsc()&&!S.asc?'<button class="btn wide" style="margin-top:10px" data-act="ascopen">✦ Escolher caminho da Ascensão</button>':''}</div>
