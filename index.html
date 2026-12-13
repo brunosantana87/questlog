@@ -731,6 +731,16 @@ body.th-neon .fri{background:radial-gradient(circle,#0e2347,#070b14);border-radi
 body.th-neon .fchips button.on,body.th-neon .fchips.sm button.on{color:#27d3ff!important}
 body.th-neon .fchips.sm button.on *{color:inherit!important}
 body.th-neon .tabs button.on{background:rgba(39,211,255,.16)!important}
+/* v67: paisagem + anel de foco discreto */
+@media (orientation:landscape) and (max-height:560px){body.lay-soft .battle{flex-direction:column;padding:0}body.lay-soft .battle .stage.vic,body.lay-soft .battle .stage.arena{max-width:none;width:100%}body.lay-soft .battle .stage.vic{margin-bottom:170px}}
+html.wide body.lay-soft .battle .stage.vic{max-width:none;width:100%}
+.fring .rt{fill:radial-gradient(circle,#0e2347,#070b14);fill:#0a1230;stroke:rgba(255,255,255,.10);stroke-width:2}
+.fring .rp{stroke-width:4;stroke-linecap:round;filter:drop-shadow(0 0 6px #3dffb0aa)}
+.fring.pz .rp{filter:drop-shadow(0 0 6px #8ac0ff88)}
+.fri{background:none!important}
+body.th-neon .fring .rt{fill:#070b14}
+body.th-neon .fring .rp{filter:drop-shadow(0 0 6px #27d3ff)}
+.avatar{overflow:hidden;position:relative}.avatar img.spr{width:100%!important;height:100%!important;max-width:none!important;object-fit:cover;object-position:50% 0%;transform:scale(1.32);transform-origin:50% 6%}
 </style></head>
 <body>
 <div class="app" id="app"></div>
