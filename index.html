@@ -741,6 +741,9 @@ html.wide body.lay-soft .battle .stage.vic{max-width:none;width:100%}
 body.th-neon .fring .rt{fill:#070b14}
 body.th-neon .fring .rp{filter:drop-shadow(0 0 6px #27d3ff)}
 .avatar{overflow:hidden;position:relative}.avatar img.spr{width:100%!important;height:100%!important;max-width:none!important;object-fit:cover;object-position:50% 0%;transform:scale(1.32);transform-origin:50% 6%}
+.gchips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}.gchip{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 8px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:var(--txt);font-size:11px;font-weight:700}.gchip.on{background:rgba(255,212,71,.16);box-shadow:inset 0 0 0 1.5px var(--gold);color:var(--gold)}
+.gh{font-size:13px;font-weight:800;letter-spacing:1.2px;color:var(--gold);margin:12px 0 6px}.ggrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.ggrid.two{grid-template-columns:repeat(2,1fr)}
+.gcard{background:rgba(255,255,255,.06);border-radius:16px;padding:8px 4px;text-align:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}.gfig{height:96px;display:flex;align-items:flex-end;justify-content:center;position:relative}.gn{font-weight:800;font-size:13px;margin-top:4px}.gl{font-size:11px;color:var(--mut)}.gcard.lock .gfig>*:not(.glk){filter:brightness(.62) saturate(.7)}.glk{position:absolute;top:2px;right:6px;font-style:normal;font-size:16px;background:rgba(0,0,0,.55);border-radius:999px;padding:2px 5px}.gfoot{font-size:12px;color:var(--mut);margin-top:10px;text-align:center}
 </style></head>
 <body>
 <div class="app" id="app"></div>
@@ -1827,6 +1830,15 @@ function latPaint(){const cv=$('#mapcv');if(!cv)return;const g=cv.getContext('2d
   else if(L.id==='piratas'){blob(x-10,y-2,9,6,'#e8c880');blob(x+10,y+5,8,5,'#e8c880');blob(x+1,y-9,6,4,'#e8c880');g.fillStyle='#3f8f4a';g.fillRect(x-11,y-8,5,2);g.fillStyle='#1a1230';g.fillRect(x+9,y-2,1,6);g.fillRect(x+10,y-2,4,3)}
   else if(L.id==='dimensao'){g.fillStyle='#1a0f33';g.beginPath();g.arc(x,y,17,0,7);g.fill();for(let a=0;a<60;a++){const r=2+a*.26,t=a*.55;g.fillStyle=a%3?'#8a5ae8':'#7ae85a';g.fillRect(Math.round(x+Math.cos(t)*r),Math.round(y+Math.sin(t)*r*.8),2,2)}g.fillStyle='#02001a';g.fillRect(x-2,y-2,4,4)}
   else{g.fillStyle='#0a2a5a';for(let r=16;r>3;r-=3){g.beginPath();g.arc(x,y,r,0,7);g.fill();g.strokeStyle=r%6?'#6fb0ff':'#2a6ac0';g.beginPath();g.arc(x,y,r,0,7);g.stroke()}g.fillStyle='#02081c';g.beginPath();g.arc(x,y,4,0,7);g.fill()}})}
+function galModal(c){const lv=S.level,mine=S.hero&&S.hero.cls;c=c&&CLASSES[c]?c:(mine||'war');
+ const chips=Object.keys(CLASSES).map(k=>`<button class="gchip ${k===c?'on':''}" data-act="galcls" data-id="${k}"><span>${hero(k,34,null,0)}</span>${CLASSES[k].n}${k===mine?' ★':''}</button>`).join('');
+ const card=(st,path,name,req)=>{const ok=lv>=req||(mine===c&&isMastered());return `<div class="gcard ${ok?'':'lock'}"><div class="gfig">${hero(c,86,null,st,null,path?{path}:null)}${ok?'':'<i class="glk">🔒</i>'}</div><div class="gn">${name}</div><div class="gl">${ok?'Nível '+req:'🔒 Nível '+req}</div></div>`};
+ const asc=lv>=ASC_LV||(mine===c&&isMastered());
+ modal(`<h2>📖 Galeria de Evoluções</h2><div class="sub" style="margin-bottom:8px">Todas as formas de cada classe. As bloqueadas mostram o nível necessário.</div><div class="gchips">${chips}</div>
+ <div class="gh">${CLASSES[c].n.toUpperCase()}</div><div class="ggrid">${card(0,null,evoN(c,0),EVO_LV[0])}${card(1,null,evoN(c,1),EVO_LV[1])}${card(2,null,evoN(c,2),EVO_LV[2])}</div>
+ <div class="gh">✦ ASCENSÃO · NÍVEL ${ASC_LV}</div><div class="ggrid two">${card(3,'light',ascName(c,'light'),ASC_LV)}${card(3,'dark',ascName(c,'dark'),ASC_LV)}</div>
+ <div class="gfoot">${asc?'Ascensões liberadas':'Faltam '+Math.max(0,ASC_LV-lv)+' níveis para a Ascensão'} · variantes de cor em Itens → Visual</div>
+ <button class="btn wide" data-act="close" style="margin-top:10px">Fechar</button>`)}
 function latMap(sel){latCheck();const st=latState(),F=st.found,cur=st.cur;const L=(sel&&LAT.find(x=>x.id===sel))||latCur()||LAT[0];const n=Object.keys(F).length,fnd=!!F[L.id];
  const reqH=L.req.map(r=>{const v=Math.min(r[2](S),r[3]),ok=fnd||v>=r[3];return `<div class="lreq ${ok?'ok':''}"><i>${ok?'✔':r[0]}</i><span>${r[1]}</span><span class="p">${fnd?r[3]:v}/${r[3]}</span></div>`}).join('');
  const mons=[...new Set([].concat(L.mons.e,L.mons.m,L.mons.h,L.mons.b))].filter(k=>SPR[k]).slice(0,10);
@@ -1842,6 +1854,7 @@ function viewReino(){chronSeed();regTick();const i=regIdx(),c=REGS[i],n=REGS[i+1
  let h=`<div class="topbar">${logo(30,true)}</div><div class="pgh"><h1>Reino</h1><div class="sub">Mapa, Rei e Guilda</div></div>
  <div class="win" style="padding:12px"><img class="mapimg" src="${MAP_IMG}" alt="" data-act="regmap"><div class="row" style="margin-top:10px;align-items:center"><div class="grow"><b>${c.ico} ${c.n}</b><div class="sub">${n?`faltam ${n.need-d} missões → ${n.n}`:'o fim da jornada!'}</div></div><button class="btn sm" data-act="regmap">Ver mapa</button></div></div>`;
  {const st=latState(),lc=latCur(),nf=Object.keys(st.found).length;h+=`<div class="win latbar"><div class="row" style="align-items:center"><div class="grow"><b>🧭 Terras Distantes</b><div class="sub">${nf}/${LAT.length} descobertas${lc?' · em expedição: '+esc(lc.n):''}</div></div><button class="btn sm" data-act="latmap">Explorar</button></div></div>`}
+ h+=`<div class="win latbar"><div class="row" style="align-items:center"><div class="grow"><b>📖 Galeria de Evoluções</b><div class="sub">veja todas as formas de cada classe</div></div><button class="btn sm" data-act="gallery">Abrir</button></div></div>`;
  const k=kingCard();h+=k||`<div class="win"><h2>👑 Decreto Real</h2><div class="sub">O Rei não tem decretos para você agora. Volte outro dia!</div></div>`;
  h+=viewGuild()+viewChron();
  return h}
@@ -2104,6 +2117,7 @@ const ACT={
  buyitem:id=>{if(id==='shield'){if(S.gold<150||(S.items.shield||0)>=3)return;ask('Comprar um Escudo de Sequência por 150 G?','Comprar',()=>{S.gold-=150;S.items.shield=(S.items.shield||0)+1;addLog('Comprou um Escudo de Sequência',0,-150);const got=checkAch();save();render();SFX.buy();achToasts(got)},false)}},
  buyaura:id=>{const a=AURAS.find(x=>x.id===id);if(!a||S.gold<a.cost)return;ask(`Comprar a ${a.n} por ${a.cost} G?`,'Comprar',()=>{S.gold-=a.cost;S.auras.push(id);S.aura=id;addLog('Comprou a '+a.n,0,-a.cost);const got=checkAch();save();render();SFX.shiny();achToasts(got)},false)},
  gclaim:id=>gldClaim(id),
+  gallery:()=>{closeModal();galModal(S.hero&&S.hero.cls)},galcls:id=>galModal(id),
   latmap:()=>{closeModal();latMap()},latnode:id=>latMap(id),latgo:id=>latGo(id),lathome:()=>latHome(),
   kgacc:id=>{kingTick();const K=S.king,o=id==='s'?K.spec:K.dec;if(!o||o.state!=='offer')return;
   const q={id:uid(),title:'👑 '+o.t,cat:o.c,diff:id==='s'?'h':o.d,type:'once',due:id==='s'?addDays(weekKey(),6):today(),target:id==='s'?o.n:1,unit:id==='s'?'etapas':'',link:'',days:[],done:false,lastDone:null,created:Date.now(),royal:id};
