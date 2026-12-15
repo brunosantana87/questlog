@@ -641,7 +641,8 @@ body.lay-soft .tabs .in{grid-template-columns:repeat(5,1fr);border:0;border-radi
 body.lay-soft .tabs button{border-radius:22px;padding:7px 2px;font-size:11px;font-weight:600}
 body.lay-soft .tabs button.on{background:rgba(255,212,71,.16);color:var(--gold);box-shadow:inset 0 0 0 1px rgba(255,212,71,.25)}
 body.lay-soft .tabs button.fabn{width:56px;height:56px;margin:-34px auto 0;padding:0;border-radius:50%;background:linear-gradient(180deg,#ffe58a,#e2a92a);color:#2a1800;font-size:32px;font-weight:700;display:grid;place-items:center;box-shadow:0 10px 22px rgba(226,169,42,.5)}
-body.lay-soft .fabs .btn[data-act=new]{display:none}
+body.lay-soft .fabs{display:none}
+.plusopts{display:grid;gap:10px;margin:6px 0 12px}.plusopts .btn{display:flex;align-items:center;gap:12px;text-align:left;padding:12px 14px}.plusopts .pic{font-size:26px}.plusopts b{display:block;font-size:16px}.plusopts small{display:block;font-weight:400;opacity:.75;font-size:12px;margin-top:2px}
 body.lay-soft .fabs{bottom:calc(env(safe-area-inset-bottom) + 100px)}
 /* Reino */
 .mapwrap.mw{margin:0 auto;max-width:min(100%,460px,max(210px,calc((var(--vhz,100vh) - 340px)*.75)))}@supports(height:100dvh){.mapwrap.mw{max-width:min(100%,460px,max(210px,calc((var(--vhz,100dvh) - 340px)*.75)))}}
@@ -758,7 +759,7 @@ body.th-neon .fring .rp{filter:drop-shadow(0 0 6px #27d3ff)}
  <button class="o-only" data-act="tab" data-id="hero"><span class="ic">♛</span>Herói</button>
  <button class="s-only" data-act="tab" data-id="quests" data-g="quests" style="flex-direction:column;align-items:center;gap:3px"><span class="ic">⚔</span>Hoje</button>
  <button class="s-only" data-act="tab" data-id="focus" data-g="focus" style="flex-direction:column;align-items:center;gap:3px"><span class="ic">⧗</span>Foco</button>
- <button class="s-only fabn" data-act="new" aria-label="Nova missão">+</button>
+ <button class="s-only fabn" data-act="plus" aria-label="Adicionar">+</button>
  <button class="s-only" data-act="tab" data-id="hero" data-g="hero" style="flex-direction:column;align-items:center;gap:3px"><span class="ic">♛</span>Herói</button>
  <button class="s-only" data-act="tab" data-id="reino" data-g="reino" style="flex-direction:column;align-items:center;gap:3px"><span class="ic">🏰</span>Reino</button>
 </div></nav>
@@ -2059,7 +2060,7 @@ function regArriveCheck(){if(!S.hero)return;if(S.regSeen==null){S.regSeen=regIdx
 const ACT={
  tab:id=>{tab=id;try{localStorage.setItem(KEY+'_tab',id)}catch(e){}SFX.sel();render();scrollTo(0,0)},
  filter:id=>{filter=id;render()},
- new:()=>{SFX.sel();questForm()},
+ new:()=>{SFX.sel();questForm()},plus:()=>{SFX.sel();modal(`<h2>＋ Adicionar</h2><div class="plusopts"><button class="btn wide" data-act="new"><span class="pic">✏️</span><span><b>Nova missão</b><small>Crie uma tarefa do zero</small></span></button><button class="btn blue wide" data-act="tpl"><span class="pic">📜</span><span><b>Quadro de Modelos</b><small>Pacotes prontos de missões</small></span></button></div><div class="actions"><button class="btn ghost" data-act="close">Fechar</button></div>`)},
  reopen:id=>{const i=histIdx(id);if(i<0)return;const h=HIST[i],later=HIST.length-1-i,hh=new Date(h.t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
   if(!confirm(`Voltar o app para o momento antes de concluir “${h.title}” (${hh})?\n\nO EXP, o ouro e os bônus dessa conclusão serão devolvidos.`+(later?`\nAtenção: ${later} conclusão(ões) feita(s) depois dela também será(ão) desfeita(s).`:'')+`\nQualquer outra coisa feita depois (compras, edições) também volta.`))return;
   try{S=migrate(JSON.parse(h.snap))}catch(e){return}HIST=HIST.slice(0,i);histSave();undoSnap=null;save();closeModal();render();toast('<div class="grow">Conclusão desfeita. A missão voltou como estava.</div>')},
