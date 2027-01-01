@@ -477,7 +477,8 @@ select.in{appearance:none;-webkit-appearance:none}
 .toast .win{margin:0;display:flex;align-items:center;gap:10px;padding:10px 12px}
 /* onboarding */
 .logo{display:flex;justify-content:center;margin:18px 0 6px}
-.topbar{display:flex;justify-content:center;margin:2px 0 10px}
+.topbar{display:flex;justify-content:center;margin:2px 0 10px;position:relative}
+.syncbtn{position:absolute;right:2px;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;border:1px solid #ffffff26;background:#ffffff10;color:#9fb0d8;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}.syncbtn.ok{color:#5be08a;border-color:#5be08a66}.syncbtn.err{color:#ff8a8a;border-color:#ff8a8a66}.syncbtn.busy svg{animation:gspin 1s linear infinite}@keyframes gspin{to{transform:rotate(360deg)}}
 .skins{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:4px}
 .skins button{width:38px;height:38px;border-radius:50%;border:3px solid var(--b4);padding:0;cursor:pointer}
 .skins button.on{border-color:var(--gold);box-shadow:0 0 0 3px #ffd44766;transform:scale(1.08)}
@@ -1164,8 +1165,9 @@ function hpCheck(){if(!S.hpMode||!S.hero)return;const t=today();if(!S.hpCheck){S
 function heal(n){if(!S.hpMode)return;S.hp=Math.min(100,(S.hp||0)+n)}
 checkStreak();
 let remoteTimer=null;
+const tomb=id=>{(S.tomb=S.tomb||{})[id]=Date.now()};
 function save(){S.updatedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
- clearTimeout(remoteTimer);remoteTimer=setTimeout(pushRemote,1200)}
+ clearTimeout(remoteTimer);remoteTimer=setTimeout(pushRemote,1200);if(typeof gSched==='function')gSched()}
 
 /* ---- nuvem (sincroniza entre aparelhos quando disponível) ---- */
 let REF=null,syncing=false,pending=false,syncState='Conectando...';
@@ -1191,6 +1193,90 @@ async function initCloud(){
  }catch(e){syncState='Salvo só neste aparelho'}
  if(tab==='hero')render();
 }
+
+/* ===================== Sincronizar com o Google Drive ===================== */
+const GCID='397096323652-povhbo495g2jevpbt2uhagpm70or8c96.apps.googleusercontent.com',GSCOPE='https://www.googleapis.com/auth/drive.appdata',GFILE='questlog-save.json',GK='questlog_gsync_v1',GPRE='questlog_presync';
+let GM=(()=>{try{return JSON.parse(localStorage.getItem(GK))||{}}catch(e){return{}}})();
+if(!GM.dev){GM.dev=Math.random().toString(36).slice(2,10)}
+const gmSave=()=>{try{localStorage.setItem(GK,JSON.stringify(GM))}catch(e){}};
+let gBusy=false,gTimer=null,gRes=null,gErr='';
+const gOn=()=>IS_PWA&&GCID.charAt(0)!=='_';
+const gTokOk=()=>!!(GM.tok&&GM.exp>Date.now()+60000);
+function gLoad(){return new Promise((res,rej)=>{if(window.google&&google.accounts&&google.accounts.oauth2)return res();
+ const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=()=>res();s.onerror=()=>{s.remove();rej(new Error('offline'))};document.head.appendChild(s)})}
+function gAuth(){return gLoad().then(()=>new Promise((res,rej)=>{
+ const tc=google.accounts.oauth2.initTokenClient({client_id:GCID,scope:GSCOPE,prompt:'',
+  callback:r=>{if(r&&r.access_token){GM.tok=r.access_token;GM.exp=Date.now()+(r.expires_in||3600)*1000;gmSave();res()}else rej(new Error('auth:'+((r&&r.error)||'')))},
+  error_callback:e=>rej(new Error('auth:'+((e&&e.type)||'popup')))});
+ tc.requestAccessToken()}))}
+async function gf(url,opt){opt=opt||{};const r=await fetch(url,Object.assign({},opt,{headers:Object.assign({Authorization:'Bearer '+GM.tok},opt.headers||{})}));
+ if(r.status===401){GM.tok=null;GM.exp=0;gmSave();throw new Error('auth:401')}if(!r.ok)throw new Error('http:'+r.status);return r}
+async function gFind(){const r=await gf('https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&orderBy=createdTime&q='+encodeURIComponent("name='"+GFILE+"'")+'&fields=files(id)');const j=await r.json();return j.files&&j.files[0]?j.files[0].id:null}
+async function gGet(id){return (await gf('https://www.googleapis.com/drive/v3/files/'+id+'?alt=media')).json()}
+async function gPut(id,obj){const body=JSON.stringify(obj);
+ if(id){await gf('https://www.googleapis.com/upload/drive/v3/files/'+id+'?uploadType=media',{method:'PATCH',headers:{'Content-Type':'application/json'},body});return id}
+ const b='qlb'+Date.now();const mp='--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify({name:GFILE,parents:['appDataFolder']})+'\r\n--'+b+'\r\nContent-Type: application/json\r\n\r\n'+body+'\r\n--'+b+'--';
+ const r=await gf('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body:mp});return (await r.json()).id}
+/* mescla dois saves: vale o de mais progresso; o outro só acrescenta o que falta */
+function mergeMap(x,y){if(!y||typeof y!=='object')return x;if(!x||typeof x!=='object')return JSON.parse(JSON.stringify(y));
+ for(const k in y){if(!(k in x)||x[k]==null)x[k]=JSON.parse(JSON.stringify(y[k]));else if(typeof x[k]==='number'&&typeof y[k]==='number')x[k]=Math.max(x[k],y[k]);
+  else if(typeof x[k]==='boolean'&&typeof y[k]==='boolean')x[k]=x[k]||y[k];else if(x[k]&&y[k]&&typeof x[k]==='object'&&typeof y[k]==='object'&&!Array.isArray(x[k]))mergeMap(x[k],y[k])}return x}
+function mergeS(a,b){const pa=a.totalXp||0,pb=b.totalXp||0,base=(pa>pb||(pa===pb&&(a.updatedAt||0)>=(b.updatedAt||0)))?a:b,oth=base===a?b:a;
+ const m=JSON.parse(JSON.stringify(base)),tomb=Object.assign({},oth.tomb||{},base.tomb||{});
+ ['quests','rewards'].forEach(k=>{const seen=new Set((m[k]||[]).map(x=>x.id));m[k]=m[k]||[];(oth[k]||[]).forEach(x=>{if(x&&!seen.has(x.id))m[k].push(JSON.parse(JSON.stringify(x)))});m[k]=m[k].filter(x=>!tomb[x.id])});
+ ['bestiary','shinyDex','stats','ach','days'].forEach(k=>{m[k]=mergeMap(m[k]||{},oth[k])});
+ ['owned','auras'].forEach(k=>{const u=new Set((m[k]||[]).map(x=>JSON.stringify(x)));m[k]=m[k]||[];(oth[k]||[]).forEach(x=>{if(!u.has(JSON.stringify(x)))m[k].push(x)})});
+ {const u=new Set((m.log||[]).map(x=>JSON.stringify(x)));m.log=m.log||[];(oth.log||[]).forEach(x=>{if(!u.has(JSON.stringify(x)))m.log.push(x)});m.log.sort((x,y)=>(y.t||0)-(x.t||0));m.log=m.log.slice(0,Math.max(60,(base.log||[]).length))}
+ m.best=Math.max(a.best||0,b.best||0);
+ const ks=Object.keys(tomb).sort((x,y)=>tomb[y]-tomb[x]).slice(0,300),t2={};ks.forEach(k=>t2[k]=tomb[k]);m.tomb=t2;
+ m.updatedAt=Date.now();return migrate(m)}
+const gEmpty=s=>!s||!s.hero||((s.stats&&s.stats.done||0)===0&&!(s.quests||[]).length&&!(s.totalXp||0));
+function gAsk(msg){return new Promise(res=>{gRes=res;modal(`<div class="tb">${msg}</div><div class="actions"><button class="btn ghost" data-act="gno">Cancelar</button><button class="btn" data-act="gok">Continuar</button></div>`)})}
+function gStatus(){if(!GM.ok)return 'Não conectado';if(gBusy)return 'Sincronizando…';if(gErr)return gErr;
+ const t=GM.last?new Date(GM.last):null,hh=t?String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0'):'';
+ return (t?'Sincronizado às '+hh:'Conectado')+(gTokOk()?'':' · toque para sincronizar')}
+function gUi(){document.querySelectorAll('.syncbtn').forEach(b=>{b.classList.toggle('busy',gBusy);b.classList.toggle('ok',!!GM.ok&&gTokOk()&&!gErr&&!gBusy);b.classList.toggle('err',!!gErr&&!gBusy);b.title=gStatus()});
+ const el=document.getElementById('gstat');if(el)el.textContent=gStatus()}
+function gErrMsg(e){const m=String(e&&e.message||e);if(m==='offline'||m==='Failed to fetch')return 'Sem conexão com o Google';if(m.indexOf('auth')===0)return 'Entre no Google para sincronizar';return 'Falha ao sincronizar ('+m.replace(/^http:/,'erro ')+')'}
+async function gSync(manual){if(!gOn())return;if(gBusy)return;gBusy=true;gErr='';gUi();
+ try{
+  if(!gTokOk())await gAuth();
+  GM.ok=1;
+  let id=GM.fileId||await gFind(),remote=null;
+  if(id){try{remote=await gGet(id)}catch(e){if(String(e.message)==='http:404'){id=await gFind();remote=id?await gGet(id):null}else throw e}}
+  GM.fileId=id||null;
+  const lu=S.updatedAt||0,rs=remote&&remote.state?remote.state:null,ru=remote?(remote.updatedAt||0):0;
+  const first=GM.lastRemote==null,localChanged=lu!==GM.lastLocal,remoteChanged=!!remote&&ru!==GM.lastRemote;
+  let act='none';
+  if(!rs)act=gEmpty(S)?'none':'push';
+  else if(first)act=gEmpty(S)?'adopt':'merge';
+  else if(remoteChanged&&localChanged)act='merge';else if(remoteChanged)act='adopt';else if(localChanged)act='push';
+  if(act==='adopt'||act==='merge'){
+   const R=migrate(JSON.parse(JSON.stringify(rs)));const N=act==='merge'?mergeS(S,R):R;
+   const lq=(S.quests||[]).length,nq=(N.quests||[]).length;
+   if(lq>=5&&nq<lq*.5){if(!manual){gBusy=false;gErr='Confirme a sincronização no botão';gUi();return}
+    if(!await gAsk('A versão da nuvem tem bem menos missões ('+nq+') do que este aparelho ('+lq+'). Substituir os dados deste aparelho pelos da nuvem?')){closeModal();gBusy=false;gErr='Cancelado';gUi();return}closeModal()}
+   try{localStorage.setItem(GPRE,JSON.stringify(S))}catch(e){}
+   S=N;if(act==='adopt'){S.updatedAt=ru;GM.lastRemote=ru;GM.lastLocal=ru}else{S.updatedAt=Date.now();act='push'}
+   try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+   try{checkStreak()}catch(e){}
+   if(!(document.getElementById('modal').classList.contains('show'))||manual)render();
+  }
+  if(act==='push'){const u=S.updatedAt||0,pl={v:1,updatedAt:u,dev:GM.dev,t:Date.now(),state:S};
+   GM.fileId=await gPut(GM.fileId,pl);GM.lastRemote=u;GM.lastLocal=u}
+  if(act==='none'&&rs){GM.lastRemote=ru;GM.lastLocal=S.updatedAt||0}
+  GM.last=Date.now();gmSave();
+ }catch(e){gErr=gErrMsg(e);gmSave()}
+ gBusy=false;gUi();
+ if(manual)toast(gErr?'☁️ '+gErr:'☁️ Sincronizado com o Google Drive ✓',2400)}
+function gSched(){clearTimeout(gTimer);if(gOn()&&GM.ok&&gTokOk())gTimer=setTimeout(()=>{if((S.updatedAt||0)!==GM.lastLocal)gAuto()},25000)}
+function gAuto(){if(!gOn()||!GM.ok||!gTokOk()||gBusy)return;if(document.getElementById('battle').classList.contains('show')||S.focus)return;gSync(false)}
+function gDisc(){ask('Desconectar o Google Drive neste aparelho? Seus dados na nuvem continuam guardados.','Desconectar',()=>{try{window.google&&google.accounts.oauth2.revoke(GM.tok,()=>{})}catch(e){}
+ GM={dev:GM.dev};gmSave();gErr='';closeModal();gUi();render()},false)}
+function syncBtn(){return gOn()?`<button class="syncbtn" data-act="gsync" aria-label="Sincronizar com o Google Drive"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.3-4.6L4 8.5"/><path d="M4 4v4.5h4.5"/><path d="M4 13a8 8 0 0 0 14.3 4.6L20 15.5"/><path d="M20 20v-4.5h-4.5"/></svg></button>`:''}
+function gRow(){return gOn()?`<div class="switch"><span>Google Drive<small class="mut" id="gstat" style="display:block;font-size:11px">${gStatus()}</small></span><span style="display:flex;gap:6px"><button class="btn sm" data-act="gsync">${GM.ok?'Sincronizar':'Conectar'}</button>${GM.ok?'<button class="btn sm ghost" data-act="gout">Sair</button>':''}</span></div>`:''}
+function gInit(){if(!gOn())return;gUi();setTimeout(()=>{gLoad().catch(()=>{});if(GM.ok)gAuto()},1800);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&GM.ok&&Date.now()-(GM.last||0)>60000)gAuto()})}
 
 /* ===================== som 8-bit ===================== */
 let AC;
@@ -1638,7 +1724,7 @@ function heroA(size,stage,o){const a=AURAS.find(x=>x.id===S.aura);let cls=S.hero
  if(st===3){const p=(o&&o.path)||S.asc||'light',V=curV(p,o);inner=`<span class="ascfx ${p} ${V?'v-'+V.id:''}" style="--pc:${V?V.fx:ASC_FX[cls][p]}">${inner}<i></i><i></i><i></i><i></i><i></i><i></i></span>`}
  else if(st===2){const ar=(o&&o.armor!==undefined)?o.armor:EQ().armor;if(ar&&!newArt(cls,2))inner=`<span class="armfx arm-${ar}">${inner}</span>`}const core=a?`<span class="aura ${a.id==='prism'?'prism':''}" style="--ac:${a.c}">${inner}</span>`:inner,ch=stage==null?compHtml(size,o.compL):'';return ch?`<span style="display:inline-flex;align-items:flex-end;position:relative">${o.compL?ch+core:core+ch}</span>`:core}
 function header(){const n=need(S.level),mx=S.level>=MAX_LV,pct=mx?100:Math.min(100,S.xp/n*100);
- return `<div class="topbar">${logo(44,true)}</div><div class="win hdr"><div class="row"><div class="avatar ${frCls()}">${heroA(92)}</div><div class="grow">
+ return `<div class="topbar">${logo(44,true)}${syncBtn()}</div><div class="win hdr"><div class="row"><div class="avatar ${frCls()}">${heroA(92)}</div><div class="grow">
   <div class="row"><div class="name grow">${esc(S.hero.name)}${S.rebirths?` <span class="rbst">${'★'.repeat(Math.min(S.rebirths,5))}</span>`:''}</div><div class="lv px">LV ${S.level}</div></div>
   <div class="sub">${heroTitle()} · ${clsName(S.hero.cls)}</div>
   <div class="bar"><i style="width:${pct}%"></i></div>
@@ -1748,7 +1834,7 @@ function potionBox(){const n=S.potions||0,e=S.elixirs||0,b=S.focusBank||0,cyc=S.
     <button class="btn sm" data-act="drink" data-id="e" ${e&&S.hp<100?'':'disabled'}>${e?'Usar':'Sem estoque'}</button></div>
   </div><div class="mut" style="font-size:12px;margin-top:6px">Compre poções e elixires na Taverna.</div>`:`<div class="mut" style="font-size:12px;margin-top:8px">Ligue o Modo desafio para o HP e as poções de cura entrarem em jogo.</div>`}</div>`}
 const fNow=f=>f.pausedAt||Date.now();
-function viewFocus(){let h=`<div class="topbar">${logo(44,true)}</div><div class="pgh"><h1>Foco</h1><div class="sub">Batalha de foco · derrote o monstro estudando</div></div>`;const f=S.focus;
+function viewFocus(){let h=`<div class="topbar">${logo(44,true)}${syncBtn()}</div><div class="pgh"><h1>Foco</h1><div class="sub">Batalha de foco · derrote o monstro estudando</div></div>`;const f=S.focus;
  const FC=603.2,ring=(pct,top,tm,cls)=>`<div class="fring ${cls||''}"><svg viewBox="0 0 220 220"><circle class="rt" cx="110" cy="110" r="96"/><circle class="rp" id="fring" cx="110" cy="110" r="96" stroke-dasharray="${FC}" style="stroke-dashoffset:${(FC*(1-pct/100)).toFixed(1)}" transform="rotate(-90 110 110)"/></svg><div class="fri"><div class="frl">${top}</div><div class="frt ${cls==='pz'?'blinkt':''}" id="ftime">${tm}</div></div></div>`;
  const scene=(F0,sc,P,shiny)=>`<div class="fscene" style="background-image:url(${scUrl(sc,Math.min(innerWidth-28,760)/214)})"><div class="gnd" style="left:4%"></div><div class="gnd" style="right:4%"></div><div>${heroA(112)}</div><div class="foe ${P?'frozen':''}" style="${P?'':'animation:bob 1.2s ease-in-out infinite'}">${monF(F0.m,104,shiny)}</div></div>`;
  if(f){const F0=FOCUS.find(x=>x.min===f.min)||{m:'skull',n:'Monstro'};const left=Math.max(0,f.endAt-fNow(f));const pct=left/(f.min*60000)*100,P=!!f.pausedAt;const sc=focusSc(f)||regScene();
@@ -1869,7 +1955,7 @@ function latMap(sel){latCheck();const st=latState(),F=st.found,cur=st.cur;const 
  setTimeout(latPaint,30)}
 function viewReino(){chronSeed();regTick();const i=regIdx(),c=REGS[i],n=REGS[i+1],d=(S.stats&&S.stats.done)||0;
  const st=latState(),lc=latCur(),nf=Object.keys(st.found).length,pr=n?Math.min(100,Math.max(0,Math.round((d-c.need)/(n.need-c.need)*100))):100;
- let h=`<div class="topbar">${logo(44,true)}</div><div class="pgh"><h1>Reino</h1><div class="sub">Decreto vale hoje · Especial até domingo · Guilda renova na segunda</div></div>`;
+ let h=`<div class="topbar">${logo(44,true)}${syncBtn()}</div><div class="pgh"><h1>Reino</h1><div class="sub">Decreto vale hoje · Especial até domingo · Guilda renova na segunda</div></div>`;
  h+=kingCard();
  h+=viewGuild();
  h+=`<div class="win mapstrip" data-act="regmap"><img class="mapthumb" src="${MAPW}" alt=""><div class="grow"><b>${c.ico} ${c.n}</b><div class="bar" style="margin:6px 0 3px"><i style="width:${pr}%"></i></div><div class="sub">${n?`faltam ${n.need-d} missões → ${n.n}`:'o fim da jornada!'}</div><div class="sub" style="margin-top:4px">🧭 Terras Distantes ${nf}/${LAT.length}${lc?' · em expedição: '+esc(lc.n):''}</div></div><button class="btn sm" data-act="regmap">Mapa</button></div>`;
@@ -2001,6 +2087,7 @@ function viewHero(){const C=CLASSES[S.hero.cls];const mx=Math.max(...Object.keys
   <div class="switch"><span>Tutorial</span><button class="btn sm ghost" data-act="tut" data-id="0">Ver de novo</button></div>
   <div class="switch"><span>Nome do herói</span><button class="btn sm ghost" data-act="rename">Alterar</button></div>
   <div class="switch"><span>Decretos do Rei <small class="mut">· selos: ${(S.king&&S.king.seals)||0}</small></span><button class="btn sm ghost" data-act="kgedit">Ver / editar</button></div>
+  ${gRow()}
   <div class="switch"><span>Backup do save</span><button class="btn sm ghost" data-act="backup">Exportar / Importar</button></div>
   <div class="switch"><span class="mut" style="font-size:13px">${syncState}</span></div>
   <button class="btn red wide" style="margin-top:8px" data-act="reset">Recomeçar jornada</button></details></div>`;
@@ -2062,7 +2149,8 @@ function regArriveCheck(){if(!S.hero)return;if(S.regSeen==null){S.regSeen=regIdx
 const ACT={
  tab:id=>{tab=id;try{localStorage.setItem(KEY+'_tab',id)}catch(e){}SFX.sel();render();scrollTo(0,0)},
  filter:id=>{filter=id;render()},
- new:()=>{SFX.sel();questForm()},plus:()=>{SFX.sel();modal(`<h2>＋ Adicionar</h2><div class="plusopts"><button class="btn wide" data-act="new"><span class="pic">✏️</span><span><b>Nova missão</b><small>Crie uma tarefa do zero</small></span></button><button class="btn blue wide" data-act="tpl"><span class="pic">📜</span><span><b>Quadro de Modelos</b><small>Pacotes prontos de missões</small></span></button></div><div class="actions"><button class="btn ghost" data-act="close">Fechar</button></div>`)},
+ new:()=>{SFX.sel();questForm()},gsync:()=>{gSync(true)},gout:()=>gDisc(),gok:()=>{gRes&&gRes(true)},gno:()=>{closeModal();gRes&&gRes(false)},
+ plus:()=>{SFX.sel();modal(`<h2>＋ Adicionar</h2><div class="plusopts"><button class="btn wide" data-act="new"><span class="pic">✏️</span><span><b>Nova missão</b><small>Crie uma tarefa do zero</small></span></button><button class="btn blue wide" data-act="tpl"><span class="pic">📜</span><span><b>Quadro de Modelos</b><small>Pacotes prontos de missões</small></span></button></div><div class="actions"><button class="btn ghost" data-act="close">Fechar</button></div>`)},
  reopen:id=>{const i=histIdx(id);if(i<0)return;const h=HIST[i],later=HIST.length-1-i,hh=new Date(h.t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
   if(!confirm(`Voltar o app para o momento antes de concluir “${h.title}” (${hh})?\n\nO EXP, o ouro e os bônus dessa conclusão serão devolvidos.`+(later?`\nAtenção: ${later} conclusão(ões) feita(s) depois dela também será(ão) desfeita(s).`:'')+`\nQualquer outra coisa feita depois (compras, edições) também volta.`))return;
   try{S=migrate(JSON.parse(h.snap))}catch(e){return}HIST=HIST.slice(0,i);histSave();undoSnap=null;save();closeModal();render();toast('<div class="grow">Conclusão desfeita. A missão voltou como estava.</div>')},
@@ -2070,10 +2158,10 @@ const ACT={
  qedit:id=>questForm(id),
  fset:(id,el)=>{F[el.dataset.k]=id;el.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===el));if(el.dataset.k==='type'){const bb=document.querySelector('#fdiff [data-id=b]');if(bb){bb.disabled=id==='daily';if(id==='daily'&&F.diff==='b'){F.diff='h';document.querySelectorAll('#fdiff button').forEach(b=>b.classList.toggle('on',b.dataset.id==='h'))}}$('#fduewrap').style.display=id!=='once'?'none':'';$('#fdayswrap').style.display=id!=='daily'?'none':''}SFX.sel()},
  qsave:saveQuest,
- qdel:id=>ask('Excluir esta missão? O inimigo fugirá para sempre.','Excluir',()=>{S.quests=S.quests.filter(q=>q.id!==id);save();render()}),
+ qdel:id=>ask('Excluir esta missão? O inimigo fugirá para sempre.','Excluir',()=>{tomb(id);S.quests=S.quests.filter(q=>q.id!==id);save();render()}),
  done:id=>complete(id),extra:id=>extra(id),
  undo:()=>{if(!undoSnap)return;if(HIST.length){HIST.pop();histSave()}S=migrate(JSON.parse(undoSnap));undoSnap=null;save();render();$('#toast').classList.remove('show')},
- clear:()=>ask('Remover todas as missões concluídas da lista? (O EXP ganho continua.)','Limpar',()=>{S.quests=S.quests.filter(q=>q.type==='daily'||!q.done);save();render()}),
+ clear:()=>ask('Remover todas as missões concluídas da lista? (O EXP ganho continua.)','Limpar',()=>{S.quests.filter(q=>!(q.type==='daily'||!q.done)).forEach(q=>tomb(q.id));S.quests=S.quests.filter(q=>q.type==='daily'||!q.done);save();render()}),
  bshiny:id=>{bestShiny[id]=!bestShiny[id];render()},
  tpl:()=>{SFX.sel();tplModal()},
  tpladd:tplAdd,
@@ -2092,7 +2180,7 @@ const ACT={
  buypot:id=>{const el=id==='e',pr=el?ELX_PRICE:POT_PRICE;if(S.gold<pr)return;ask(`Comprar ${el?'um Elixir de Cura':'uma Poção de Cura'} por ${pr} G?`,'Comprar',()=>{S.gold-=pr;if(el)S.elixirs=(S.elixirs||0)+1;else S.potions=(S.potions||0)+1;addLog(el?'Comprou um Elixir de Cura':'Comprou uma Poção de Cura',0,-pr);save();render();SFX.buy()},false)},
  restend:()=>ask(S.hpMode?'Pular o descanso agora? Você perde a cura de HP deste descanso.':'Pular o descanso agora?','Pular',()=>{S.rest=null;save();render()},false),
  rwedit:()=>{editRw=!editRw;render()},
- rwdel:id=>{S.rewards=S.rewards.filter(r=>r.id!==id);save();render()},
+ rwdel:id=>{tomb(id);S.rewards=S.rewards.filter(r=>r.id!==id);save();render()},
  menu:()=>{SFX.sel();menuModal()},
  menuall:id=>{document.querySelectorAll(`[data-mpack="${id}"]:not(:disabled)`).forEach(i=>i.checked=true)},
  menuadd:()=>{const sel=[...document.querySelectorAll('[data-menu]:checked')].map(i=>i.dataset.menu.split(':').map(Number));if(!sel.length){toast('<div class="grow">Marque ao menos um item.</div>');return}
@@ -2228,7 +2316,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.hero&&!
 render();
 if(S.hero&&!S.tutDone&&!$('#modal').classList.contains('show'))setTimeout(()=>tutorial(0),500);else if(S.hero&&S.tutDone&&(S.tutVer||1)<TUT_VER)setTimeout(()=>{if(!$('#modal').classList.contains('show'))tutNews()},900);
 /* ===================== PWA: offline, notificações, armazenamento ===================== */
-syncState='Salvo neste aparelho (use o Backup)';
+syncState='Salvo neste aparelho (use o Backup)';gInit();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 async function notify(t,b){try{if(!S.notif||!('Notification' in window)||Notification.permission!=='granted')return;
