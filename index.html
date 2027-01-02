@@ -556,6 +556,7 @@ html.wide .battle .stage{flex:1;max-width:420px}
 html.wide .battle>.win,html.wide .battle .win{max-width:380px;margin-top:0!important}
 html.wide .ov .win{max-height:94vh}
 html.wide .app{column-count:var(--cols,2);column-gap:16px;column-fill:balance}
+html.wide .app>.onbw{column-span:all;max-width:560px;margin:0 auto}html.wide .app:has(>.onbw){padding-left:calc(env(safe-area-inset-left) + 16px)}html.wide .onbw .logo{margin-top:4px}html.wide .onbw .logo img{width:auto!important;height:auto!important;max-height:26vh;max-width:100%}html.wide .onbw .tag{margin-bottom:10px}html.wide .onbw .classes button{padding:6px 4px}html.wide .onbw .classes{grid-template-columns:repeat(3,1fr)}
 html.wide .app>*{max-width:none;break-inside:avoid;-webkit-column-break-inside:avoid}
 html.wide .app>.topbar{column-span:all}
 html.wide .app>.logo{column-span:all}
@@ -2094,11 +2095,11 @@ function viewHero(){const C=CLASSES[S.hero.cls];const mx=Math.max(...Object.keys
  return h}
 
 let obCls='war',obSkin=1,obG='m';
-function viewOnboard(){return `<div class="logo">${logo(200)}</div><div class="tag">O RPG da sua produtividade</div>
+function viewOnboard(){return `<div class="onbw"><div class="logo">${logo(200)}</div><div class="tag">O RPG da sua produtividade</div>
  <div class="win"><div class="tb"><span class="who">???:</span> Um novo herói desperta no Reino da Procrastinação... Qual é o seu nome?</div>
  <input class="in" id="obname" maxlength="20" placeholder="Seu nome de herói" style="margin-top:10px"></div>
  <div class="win"><h2>Escolha sua classe</h2><div class="classes">${Object.entries(CLASSES).map(([k,c])=>`<button data-act="obcls" data-id="${k}" class="${obCls===k?'on':''}">${hero(k,72,obSkin,0,obG)}<span>${evoN(k,0,obG)}</span><small>${c.d}</small></button>`).join('')}</div>
- <button class="btn wide" style="margin-top:14px" data-act="obgo">Iniciar aventura ▶</button></div>`}
+ <button class="btn wide" style="margin-top:14px" data-act="obgo">Iniciar aventura ▶</button></div></div>`}
 
 const LOOKS={normal:{n:'Normal',bg:'#0b0f2a',sw:['#26348f','#111952','#ffd447','#e9ecff']},light:{n:'Claro',bg:'#e9edf8',sw:['#ffffff','#e1e6f6','#a8650a','#3c4a9e']},dracula:{n:'Escuro',bg:'#282a36',sw:['#343746','#21222c','#ff79c6','#bd93f9']},neon:{n:'Neon',bg:'#05070d',sw:['#171d2b','#05070d','#1b6dff','#27d3ff']}};
 let _orient=null;
